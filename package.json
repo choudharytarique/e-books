@@ -1,0 +1,26 @@
+{
+  "name": "bookora",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "E-BOOKS — Discover. Read. Grow. Digital eBook Store, PDF Reader & Razorpay Platform",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "install:all": "npm install && npm --prefix backend install && npm --prefix frontend install",
+    "dev": "concurrently -n API,WEB -c cyan,magenta \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
+    "build": "npm --prefix frontend run build",
+    "start": "npm --prefix backend start",
+    "db:init": "node database/init.js",
+    "db:migrate": "node database/migrate.js",
+    "db:backup": "node scripts/backup-db.js",
+    "r2:migrate": "node scripts/migrate-uploads-to-r2.js",
+    "admin:create": "node scripts/create-admin.js",
+    "assets:generate": "node scripts/generate-sample-assets.js",
+    "test": "npm --prefix backend test"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

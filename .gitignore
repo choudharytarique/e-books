@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.local
+uploads/covers/*
+!uploads/covers/.gitkeep
+uploads/books/*
+!uploads/books/.gitkeep
+database/backups/*
+!database/backups/.gitkeep
+*.log
+.DS_Store
+BOOKORA.zip

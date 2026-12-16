@@ -1,0 +1,68 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+}
+
+/* Futuristic BOOKORA Glass & 3D Book Effects */
+.glass-panel {
+  @apply bg-white/80 dark:bg-obsidian-800/75 backdrop-blur-xl border border-slate-200/80 dark:border-white/10;
+}
+
+.neon-gradient-text {
+  background: linear-gradient(135deg, #00f0ff 0%, #8b5cf6 60%, #ec4899 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.book-3d-wrapper {
+  perspective: 1100px;
+}
+
+.book-3d-cover {
+  transform: rotateY(0deg);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+}
+
+@media (hover: hover) {
+  .book-3d-wrapper:hover .book-3d-cover {
+    transform: rotateY(-8deg) rotateX(2deg) translateY(-4px);
+    box-shadow: 12px 18px 34px rgba(0, 240, 255, 0.16), -4px 0 18px rgba(124, 58, 237, 0.14);
+  }
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-enter {
+  animation: pageEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
