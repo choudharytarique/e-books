@@ -26,8 +26,9 @@ export function getR2Client() {
   if (!isR2Enabled()) return null;
   if (!r2Client) {
     r2Client = new S3Client({
-      region: 'auto',
+      region: env.r2.region || 'auto',
       endpoint: env.r2.endpoint,
+      forcePathStyle: Boolean(env.r2.forcePathStyle),
       credentials: {
         accessKeyId: env.r2.accessKeyId,
         secretAccessKey: env.r2.secretAccessKey,

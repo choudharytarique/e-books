@@ -28,8 +28,9 @@ if (!endpoint || !accessKeyId || !secretAccessKey || !bucketName) {
 }
 
 const s3 = new S3Client({
-  region: 'auto',
+  region: process.env.R2_REGION || 'auto',
   endpoint,
+  forcePathStyle: process.env.R2_FORCE_PATH_STYLE === 'true' || endpoint.includes('supabase.co'),
   credentials: { accessKeyId, secretAccessKey },
 });
 

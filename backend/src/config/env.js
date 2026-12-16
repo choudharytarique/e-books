@@ -66,6 +66,8 @@ export const env = {
     secretAccessKey: r2SecretAccessKey,
     bucketName: r2BucketName,
     endpoint: r2Endpoint,
+    region: process.env.R2_REGION || 'auto',
+    forcePathStyle: process.env.R2_FORCE_PATH_STYLE === 'true' || r2Endpoint.includes('supabase.co'),
     publicUrl: (process.env.R2_PUBLIC_URL || '').replace(/\/+$/, ''),
   },
 
