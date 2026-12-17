@@ -10,6 +10,7 @@ import {
   Hash,
   Heart,
   Loader2,
+  Share2,
   ShieldCheck,
   ShoppingBag,
   Star,
@@ -30,6 +31,7 @@ import BookCard from '../components/BookCard';
 import PdfViewer from '../components/PdfViewer';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { shareBookLink } from '../utils/shareBook';
 
 export default function BookDetailsPage() {
   const { slugOrId } = useParams();
@@ -292,13 +294,25 @@ export default function BookDetailsPage() {
             </div>
           </div>
 
-          <button
-            onClick={() => setShowPreviewModal(true)}
-            className="w-full py-3.5 rounded-2xl glass-panel font-display font-bold text-sm inline-flex items-center justify-center gap-2 hover:border-cyan-400/50 active:scale-95 transition-all"
-          >
-            <Eye className="w-4 h-4 text-cyan-400" />
-            <span>Preview First {book.preview_pages_count} Pages</span>
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setShowPreviewModal(true)}
+              className="flex-1 py-3.5 px-4 rounded-2xl glass-panel font-display font-bold text-sm inline-flex items-center justify-center gap-2 hover:border-cyan-400/50 active:scale-95 transition-all"
+            >
+              <Eye className="w-4 h-4 text-cyan-400" />
+              <span>Preview First {book.preview_pages_count} Pages</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => shareBookLink(book, showToast, { pdfPreview: true })}
+              title="Share sample PDF link"
+              aria-label="Share sample PDF link"
+              className="py-3.5 px-4 rounded-2xl glass-panel font-display font-bold text-sm inline-flex items-center justify-center gap-1.5 hover:border-cyan-400/50 active:scale-95 transition-all"
+            >
+              <Share2 className="w-4 h-4 text-cyan-400" />
+              <span>Share PDF</span>
+            </button>
+          </div>
         </div>
 
         {/* Right: Details, Pricing & Actions */}
@@ -436,6 +450,16 @@ export default function BookDetailsPage() {
               >
                 <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-rose-400 text-rose-400' : ''}`} />
                 <span>{isWishlisted ? 'Wishlisted' : 'Add to Wishlist'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => shareBookLink(book, showToast)}
+                className="py-3.5 px-5 rounded-2xl glass-panel font-semibold text-sm inline-flex items-center justify-center gap-2 hover:border-cyan-400/50 transition-all active:scale-95"
+                title="Share eBook link"
+              >
+                <Share2 className="w-4 h-4 text-cyan-400" />
+                <span>Share</span>
               </button>
             </div>
 

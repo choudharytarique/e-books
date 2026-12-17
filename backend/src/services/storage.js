@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import {
   DeleteObjectCommand,
   GetObjectCommand,
@@ -54,7 +55,7 @@ export function resolveCoverUrl(bookId, coverPath) {
     if (env.r2.publicUrl) {
       return `${env.r2.publicUrl}/${key}`;
     }
-    return `/api/books/${bookId}/cover`;
+    return `/api/books/${bookId}/cover?v=${encodeURIComponent(path.basename(key))}`;
   }
   return `/${coverPath.replace(/^\/+/, '')}`;
 }

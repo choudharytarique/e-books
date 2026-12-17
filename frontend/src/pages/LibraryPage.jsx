@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BookMarked, BookOpen, Clock, Download, Loader2 } from 'lucide-react';
+import { BookMarked, BookOpen, Clock, Download, Loader2, Share2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, assetUrl, downloadProtectedPdf } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { shareBookLink } from '../utils/shareBook';
 
 export default function LibraryPage() {
   const { user, loadingUser } = useAuth();
@@ -172,6 +173,15 @@ export default function LibraryPage() {
                     ) : (
                       <Download className="w-4 h-4" />
                     )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => shareBookLink(item, showToast)}
+                    className="p-2 rounded-xl bg-slate-200 dark:bg-white/10 hover:bg-white/20 active:scale-95"
+                    title="Share eBook link"
+                    aria-label="Share eBook link"
+                  >
+                    <Share2 className="w-4 h-4 text-cyan-400" />
                   </button>
                 </div>
               </div>

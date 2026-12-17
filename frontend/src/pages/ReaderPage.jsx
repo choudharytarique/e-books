@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Download, Loader2, Lock } from 'lucide-react';
+import { ArrowLeft, Download, Loader2, Lock, Share2 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, apiUrl, downloadProtectedPdf, getCustomerToken } from '../api/client';
 import PdfViewer from '../components/PdfViewer';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { shareBookLink } from '../utils/shareBook';
 
 export default function ReaderPage() {
   const { id } = useParams();
@@ -119,6 +120,15 @@ export default function ReaderPage() {
               aria-label="Download PDF"
             >
               <Download className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => shareBookLink(book, showToast)}
+              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-cyan-300"
+              title="Share eBook link"
+              aria-label="Share eBook link"
+            >
+              <Share2 className="w-4 h-4" />
             </button>
           </div>
         }

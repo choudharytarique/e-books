@@ -1,8 +1,11 @@
-import { BookOpen, Star } from 'lucide-react';
+import { BookOpen, Share2, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { assetUrl, formatInr } from '../api/client';
+import { useToast } from '../context/ToastContext';
+import { shareBookLink } from '../utils/shareBook';
 
 export default function BookCard({ book }) {
+  const { showToast } = useToast();
   const hasDiscount = !book.is_free && book.discount_percent > 0;
   const coverSrc = assetUrl(book.cover_url);
 
@@ -42,6 +45,20 @@ export default function BookCard({ book }) {
             </span>
           )}
         </div>
+
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            shareBookLink(book, showToast);
+          }}
+          title="Share eBook link"
+          aria-label="Share eBook link"
+          className="absolute top-2 right-2 p-2 rounded-full bg-slate-950/75 text-white hover:text-cyan-300 hover:bg-slate-950 shadow transition-colors"
+        >
+          <Share2 className="w-3.5 h-3.5" />
+        </button>
       </div>
 
       <div className="mt-3 flex-1 flex flex-col">

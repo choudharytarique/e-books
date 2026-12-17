@@ -14,6 +14,7 @@ import {
   Plus,
   Receipt,
   Settings,
+  Share2,
   ShieldAlert,
   Tag,
   Trash2,
@@ -27,6 +28,7 @@ import Logo from '../../components/Logo';
 import PdfViewer from '../../components/PdfViewer';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { shareBookLink } from '../../utils/shareBook';
 import AdminBookModal from './AdminBookModal';
 
 export default function AdminDashboardPage() {
@@ -544,6 +546,15 @@ export default function AdminDashboardPage() {
                           className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold inline-flex items-center gap-1.5"
                         >
                           <Eye className="w-3.5 h-3.5 text-cyan-400" /> Preview PDF
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => shareBookLink(book, showToast, { pdfPreview: true })}
+                          className="p-2 rounded-xl bg-white/5 hover:bg-white/10"
+                          title="Share PDF Preview Link"
+                          aria-label="Share PDF Preview Link"
+                        >
+                          <Share2 className="w-4 h-4 text-cyan-400" />
                         </button>
                         <button
                           onClick={() => togglePublishBook(book)}
