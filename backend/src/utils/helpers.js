@@ -72,14 +72,8 @@ export async function getPdfPageCount(absolutePath) {
       return null;
     }
 
-    // Use pdf-lib for small PDFs (supports compressed /ObjStm); stream larger PDFs to avoid 512 MB OOM.
-    if (stat.size <= 8 * 1024 * 1024) {
-      const bytes = await fs.promises.readFile(absolutePath);
-      const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-      return doc.getPageCount();
-    }
-
-    return await new Promise((resolve) => {
+    // Stream-scan first so high-page-count PDFs never OOM Render's 512 MB limit.
+    const streamedCount = await new Promise((resolve) => {
       const stream = fs.createReadStream(absolutePath, { highWaterMark: 256 * 1024 });
       let tail = '';
       let maxPagesTreeCount = 0;
@@ -130,6 +124,19 @@ export async function getPdfPageCount(absolutePath) {
 
       stream.on('error', () => resolve(null));
     });
+
+    if (streamedCount) {
+      return streamedCount;
+    }
+
+    // Fall back to pdf-lib only for small (<= 2 MB) PDFs that use compressed /ObjStm object streams.
+    if (stat.size <= 2 * 1024 * 1024) {
+      const bytes = await fs.promises.readFile(absolutePath);
+      const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      return doc.getPageCount();
+    }
+
+    return null;
   } catch {
     return null;
   }
