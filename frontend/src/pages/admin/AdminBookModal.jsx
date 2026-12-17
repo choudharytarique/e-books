@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { FileText, Image as ImageIcon, Loader2, UploadCloud, X } from 'lucide-react';
-import { adminApi } from '../../api/client';
+import { useEffect, useState } from 'react';
+import { AlertCircle, CheckCircle2, FileText, Image as ImageIcon, Loader2, UploadCloud, X } from 'lucide-react';
+import { adminApi, apiUrl } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 
 export default function AdminBookModal({ book, categories, authors, onClose, onSaved }) {
@@ -31,11 +31,61 @@ export default function AdminBookModal({ book, categories, authors, onClose, onS
   const [pdfFile, setPdfFile] = useState(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  // Pre-warm backend on modal open so Render free tier wakes before submit
+  useEffect(() => {
+    fetch(apiUrl('/api/health')).catch(() => {});
+  }, []);
+
+  // Ensure default author/category populate if loaded asynchronously
+  useEffect(() => {
+    setForm((prev) => ({
+      ...prev,
+      author_id: prev.author_id || (authors[0]?.id ? String(authors[0].id) : ''),
+      category_id: prev.category_id || (categories[0]?.id ? String(categories[0].id) : ''),
+    }));
+  }, [authors, categories]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError('');
+
+    const title = form.title.trim();
+    const description = form.description.trim();
+
+    if (title.length < 2) {
+      const msg = 'Please enter a book title (at least 2 characters).';
+      setFormError(msg);
+      return showToast(msg, 'error');
+    }
+    if (!form.author_id) {
+      const msg = 'Please select or create an author first.';
+      setFormError(msg);
+      return showToast(msg, 'error');
+    }
+    if (!form.category_id) {
+      const msg = 'Please select or create a category first.';
+      setFormError(msg);
+      return showToast(msg, 'error');
+    }
+    if (description.length < 3) {
+      const msg = 'Please enter a short description (at least 3 characters).';
+      setFormError(msg);
+      return showToast(msg, 'error');
+    }
     if (!isEditing && !pdfFile) {
-      return showToast('Please select a PDF file to upload.', 'error');
+      const msg = 'Please tap "Upload eBook PDF" and choose a PDF file from your phone.';
+      setFormError(msg);
+      return showToast(msg, 'error');
+    }
+
+    if (!form.is_free && form.discount_price_inr !== '' && form.discount_price_inr !== null) {
+      if (Number(form.discount_price_inr) >= Number(form.price_inr)) {
+        const msg = 'Discount price must be lower than the regular price.';
+        setFormError(msg);
+        return showToast(msg, 'error');
+      }
     }
 
     const fd = new FormData();
@@ -57,10 +107,12 @@ export default function AdminBookModal({ book, categories, authors, onClose, onS
         formData: fd,
         onProgress: setUploadProgress,
       });
-      showToast(res.message || 'eBook saved!', 'success');
+      showToast(res.message || 'eBook published!', 'success');
       onSaved();
     } catch (err) {
-      showToast(err.message, 'error');
+      const msg = err.message || 'Upload failed. Please check your connection and try again.';
+      setFormError(msg);
+      showToast(msg, 'error');
     } finally {
       setSubmitting(false);
     }
@@ -68,26 +120,25 @@ export default function AdminBookModal({ book, categories, authors, onClose, onS
 
   return (
     <div className="fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-obsidian-900 border border-white/10 p-5 sm:p-7 text-slate-100 shadow-2xl">
+      <div className="w-full max-w-2xl max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-obsidian-900 border border-white/10 p-5 sm:p-7 pb-8 text-slate-100 shadow-2xl">
         <div className="flex items-center justify-between mb-5">
           <h2 className="font-display font-bold text-xl">
             {isEditing ? `Edit eBook: ${book.title}` : 'Upload & Publish New eBook'}
           </h2>
-          <button onClick={onClose} className="p-2 rounded-xl bg-white/5 hover:bg-white/10">
+          <button type="button" onClick={onClose} className="p-2 rounded-xl bg-white/5 hover:bg-white/10">
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="space-y-4">
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-400 mb-1">Book Title *</label>
               <input
                 type="text"
-                required
-                minLength={2}
                 value={form.title}
                 onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+                placeholder="Enter eBook title"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-white/10 text-sm"
               />
             </div>
@@ -97,6 +148,7 @@ export default function AdminBookModal({ book, categories, authors, onClose, onS
                 type="text"
                 value={form.subtitle}
                 onChange={(e) => setForm((f) => ({ ...f, subtitle: e.target.value }))}
+                placeholder="Optional subtitle"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-white/10 text-sm"
               />
             </div>
@@ -106,11 +158,11 @@ export default function AdminBookModal({ book, categories, authors, onClose, onS
             <div>
               <label className="block text-xs font-semibold text-slate-400 mb-1">Author *</label>
               <select
-                required
                 value={form.author_id}
                 onChange={(e) => setForm((f) => ({ ...f, author_id: e.target.value }))}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-white/10 text-sm"
               >
+                {authors.length === 0 && <option value="">No authors yet</option>}
                 {authors.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name}
@@ -121,11 +173,11 @@ export default function AdminBookModal({ book, categories, authors, onClose, onS
             <div>
               <label className="block text-xs font-semibold text-slate-400 mb-1">Category *</label>
               <select
-                required
                 value={form.category_id}
                 onChange={(e) => setForm((f) => ({ ...f, category_id: e.target.value }))}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-white/10 text-sm"
               >
+                {categories.length === 0 && <option value="">No categories yet</option>}
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -138,11 +190,10 @@ export default function AdminBookModal({ book, categories, authors, onClose, onS
           <div>
             <label className="block text-xs font-semibold text-slate-400 mb-1">Description *</label>
             <textarea
-              required
-              minLength={10}
               rows={3}
               value={form.description}
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+              placeholder="Write a summary of this eBook..."
               className="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-white/10 text-sm"
             />
           </div>
@@ -236,47 +287,67 @@ export default function AdminBookModal({ book, categories, authors, onClose, onS
             </div>
           </div>
 
-          {/* Android & Desktop File Pickers (Multipart Upload) */}
+          {/* Mobile-Reliable File Pickers (direct full-area overlay input for Android/iOS) */}
           <div className="grid sm:grid-cols-2 gap-4">
-            <label className="block rounded-2xl border border-dashed border-cyan-400/40 bg-obsidian-950/60 p-4 cursor-pointer hover:border-cyan-400 transition-colors">
-              <div className="flex items-center gap-3">
-                <FileText className="w-6 h-6 text-cyan-400 shrink-0" />
+            <div className="relative overflow-hidden rounded-2xl border border-dashed border-cyan-400/50 bg-obsidian-950/70 p-4 hover:border-cyan-400 transition-colors active:scale-[0.99]">
+              <input
+                type="file"
+                accept=".pdf,application/pdf,application/x-pdf"
+                onChange={(e) => {
+                  const picked = e.target.files?.[0] || null;
+                  setPdfFile(picked);
+                  if (picked) setFormError('');
+                }}
+                aria-label="Upload eBook PDF"
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+              />
+              <div className="flex items-center gap-3 pointer-events-none">
+                {pdfFile ? (
+                  <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0" />
+                ) : (
+                  <FileText className="w-6 h-6 text-cyan-400 shrink-0" />
+                )}
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-white">
                     {isEditing ? 'Replace eBook PDF (Optional)' : 'Upload eBook PDF *'}
                   </div>
                   <div className="text-[11px] text-slate-400 truncate">
-                    {pdfFile ? `${pdfFile.name} (${(pdfFile.size / 1024 / 1024).toFixed(2)} MB)` : 'Tap to choose .pdf file'}
+                    {pdfFile
+                      ? `${pdfFile.name || 'PDF selected'} (${(pdfFile.size / 1024 / 1024).toFixed(2)} MB)`
+                      : 'Tap here to choose .pdf file'}
                   </div>
                 </div>
               </div>
+            </div>
+
+            <div className="relative overflow-hidden rounded-2xl border border-dashed border-violet-400/50 bg-obsidian-950/70 p-4 hover:border-violet-400 transition-colors active:scale-[0.99]">
               <input
                 type="file"
-                accept=".pdf,application/pdf"
-                onChange={(e) => setPdfFile(e.target.files?.[0] || null)}
-                className="sr-only"
+                accept="image/*"
+                onChange={(e) => {
+                  const picked = e.target.files?.[0] || null;
+                  setCoverFile(picked);
+                  if (picked) setFormError('');
+                }}
+                aria-label="Upload Cover Image"
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
               />
-            </label>
-
-            <label className="block rounded-2xl border border-dashed border-violet-400/40 bg-obsidian-950/60 p-4 cursor-pointer hover:border-violet-400 transition-colors">
-              <div className="flex items-center gap-3">
-                <ImageIcon className="w-6 h-6 text-violet-400 shrink-0" />
+              <div className="flex items-center gap-3 pointer-events-none">
+                {coverFile ? (
+                  <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0" />
+                ) : (
+                  <ImageIcon className="w-6 h-6 text-violet-400 shrink-0" />
+                )}
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-white">
                     {isEditing ? 'Replace Cover Image (Optional)' : 'Upload Cover Image'}
                   </div>
                   <div className="text-[11px] text-slate-400 truncate">
-                    {coverFile ? coverFile.name : 'JPG, PNG, or WebP'}
+                    {coverFile ? coverFile.name || 'Image selected' : 'Tap here for JPG, PNG, or WebP'}
                   </div>
                 </div>
               </div>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-                onChange={(e) => setCoverFile(e.target.files?.[0] || null)}
-                className="sr-only"
-              />
-            </label>
+            </div>
           </div>
 
           {/* Flags */}
@@ -299,10 +370,19 @@ export default function AdminBookModal({ book, categories, authors, onClose, onS
             ))}
           </div>
 
+          {formError && (
+            <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs sm:text-sm">
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <span>{formError}</span>
+            </div>
+          )}
+
           {submitting && (
             <div className="space-y-1">
               <div className="flex justify-between text-xs text-cyan-300">
-                <span>Uploading assets securely...</span>
+                <span>
+                  {uploadProgress >= 100 ? 'Saving to cloud storage...' : 'Uploading assets securely...'}
+                </span>
                 <span>{uploadProgress}%</span>
               </div>
               <div className="h-2 rounded-full bg-white/10 overflow-hidden">
@@ -312,13 +392,13 @@ export default function AdminBookModal({ book, categories, authors, onClose, onS
           )}
 
           <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={onClose} className="px-5 py-2.5 rounded-xl bg-white/10 text-sm font-semibold">
+            <button type="button" onClick={onClose} className="px-5 py-3 rounded-xl bg-white/10 text-sm font-semibold">
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-violet-500 text-slate-950 font-display font-bold text-sm inline-flex items-center gap-2 disabled:opacity-60"
+              className="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-violet-500 text-slate-950 font-display font-bold text-sm inline-flex items-center gap-2 disabled:opacity-60 active:scale-95"
             >
               {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <UploadCloud className="w-4 h-4" />}
               <span>{submitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Upload & Publish'}</span>

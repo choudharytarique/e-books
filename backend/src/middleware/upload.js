@@ -12,6 +12,7 @@ fs.mkdirSync(BOOKS_DIR, { recursive: true });
 const COVER_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
 const COVER_MIMES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
 const PDF_MIMES = new Set(['application/pdf', 'application/x-pdf']);
+const GENERIC_MIMES = new Set(['', 'application/octet-stream', 'binary/octet-stream']);
 
 export function detectMagicFileType(filePath) {
   const fd = fs.openSync(filePath, 'r');
@@ -97,14 +98,15 @@ const storage = multer.diskStorage({
 
 function fileFilter(_req, file, cb) {
   const ext = path.extname(file.originalname || '').toLowerCase();
+  const mime = String(file.mimetype || '').toLowerCase();
   if (file.fieldname === 'pdf') {
-    if (ext !== '.pdf' && !PDF_MIMES.has(file.mimetype)) {
+    if (ext !== '.pdf' && !PDF_MIMES.has(mime) && !(GENERIC_MIMES.has(mime) && !ext)) {
       return cb(new AppError(400, 'Book file must be a valid PDF (.pdf).', 'INVALID_PDF_TYPE'));
     }
     return cb(null, true);
   }
   if (file.fieldname === 'cover') {
-    if (!COVER_EXTS.has(ext) && !COVER_MIMES.has(file.mimetype)) {
+    if (!COVER_EXTS.has(ext) && !COVER_MIMES.has(mime) && !(GENERIC_MIMES.has(mime) && !ext)) {
       return cb(new AppError(400, 'Cover image must be JPG, PNG, or WebP.', 'INVALID_COVER_TYPE'));
     }
     return cb(null, true);

@@ -275,8 +275,8 @@ router.post(
       if (!title || title.length < 2) {
         throw new AppError(400, 'Book title is required (minimum 2 characters).', 'TITLE_REQUIRED');
       }
-      if (!description || description.length < 10) {
-        throw new AppError(400, 'Book description is required (minimum 10 characters).', 'DESCRIPTION_REQUIRED');
+      if (!description || description.length < 3) {
+        throw new AppError(400, 'Book description is required (minimum 3 characters).', 'DESCRIPTION_REQUIRED');
       }
       if (!authorId || !categoryId) {
         throw new AppError(400, 'Both author and category are required.', 'AUTHOR_CATEGORY_REQUIRED');

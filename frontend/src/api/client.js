@@ -79,6 +79,7 @@ export const adminApi = {
     new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open(method, apiUrl(path), true);
+      xhr.timeout = 120000;
       const token = getAdminToken();
       if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
 
@@ -97,10 +98,15 @@ export const adminApi = {
             reject(new Error(data.message || `Upload failed (${xhr.status})`));
           }
         } catch {
-          reject(new Error(`Upload failed (${xhr.status})`));
+          if ([502, 503, 504].includes(xhr.status)) {
+            reject(new Error('Server is waking up or busy — please tap Upload & Publish again in a few seconds.'));
+          } else {
+            reject(new Error(`Upload failed (${xhr.status})`));
+          }
         }
       };
 
+      xhr.ontimeout = () => reject(new Error('Upload timed out on mobile network. Please retry.'));
       xhr.onerror = () => reject(new Error('Network error while uploading files.'));
       xhr.send(formData);
     }),
