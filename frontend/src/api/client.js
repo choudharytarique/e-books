@@ -79,7 +79,7 @@ export const adminApi = {
     new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open(method, apiUrl(path), true);
-      xhr.timeout = 120000;
+      xhr.timeout = 300000;
       const token = getAdminToken();
       if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
 
@@ -106,8 +106,13 @@ export const adminApi = {
         }
       };
 
-      xhr.ontimeout = () => reject(new Error('Upload timed out on mobile network. Please retry.'));
-      xhr.onerror = () => reject(new Error('Network error while uploading files.'));
+      xhr.ontimeout = () => reject(new Error('Upload timed out on slow mobile network. Please try a stronger connection and retry.'));
+      xhr.onerror = () =>
+        reject(
+          new Error(
+            'Network error while uploading files. If your PDF is over 50 MB, compress it below 50 MB; otherwise check your connection and retry.'
+          )
+        );
       xhr.send(formData);
     }),
 };

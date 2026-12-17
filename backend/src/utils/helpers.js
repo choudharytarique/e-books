@@ -67,9 +67,69 @@ export function safeUnlink(relativePath) {
 
 export async function getPdfPageCount(absolutePath) {
   try {
-    const bytes = await fs.promises.readFile(absolutePath);
-    const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-    return doc.getPageCount();
+    const stat = await fs.promises.stat(absolutePath);
+    if (!stat.isFile() || stat.size === 0) {
+      return null;
+    }
+
+    // Use pdf-lib for small PDFs (supports compressed /ObjStm); stream larger PDFs to avoid 512 MB OOM.
+    if (stat.size <= 8 * 1024 * 1024) {
+      const bytes = await fs.promises.readFile(absolutePath);
+      const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      return doc.getPageCount();
+    }
+
+    return await new Promise((resolve) => {
+      const stream = fs.createReadStream(absolutePath, { highWaterMark: 256 * 1024 });
+      let tail = '';
+      let maxPagesTreeCount = 0;
+      let leafPageMatches = 0;
+
+      stream.on('data', (chunk) => {
+        const text = tail + chunk.toString('latin1');
+        if (text.length <= 512) {
+          tail = text;
+          return;
+        }
+        const scanEnd = text.length - 512;
+        const windowText = text.slice(0, scanEnd);
+
+        const pagesMatches = windowText.matchAll(/\/Type\s*\/Pages\b[\s\S]{0,220}?\/Count\s+(\d+)/g);
+        for (const m of pagesMatches) {
+          const count = Number(m[1]);
+          if (Number.isFinite(count) && count > maxPagesTreeCount) {
+            maxPagesTreeCount = count;
+          }
+        }
+
+        const leafMatches = windowText.match(/\/Type\s*\/Page\b(?!s)/g);
+        if (leafMatches) {
+          leafPageMatches += leafMatches.length;
+        }
+
+        tail = text.slice(-512);
+      });
+
+      stream.on('end', () => {
+        if (tail) {
+          const pagesMatches = tail.matchAll(/\/Type\s*\/Pages\b[\s\S]{0,220}?\/Count\s+(\d+)/g);
+          for (const m of pagesMatches) {
+            const count = Number(m[1]);
+            if (Number.isFinite(count) && count > maxPagesTreeCount) {
+              maxPagesTreeCount = count;
+            }
+          }
+          const leafMatches = tail.match(/\/Type\s*\/Page\b(?!s)/g);
+          if (leafMatches) {
+            leafPageMatches += leafMatches.length;
+          }
+        }
+        const detected = maxPagesTreeCount || leafPageMatches;
+        resolve(detected > 0 ? detected : null);
+      });
+
+      stream.on('error', () => resolve(null));
+    });
   } catch {
     return null;
   }

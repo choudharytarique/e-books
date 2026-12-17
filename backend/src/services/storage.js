@@ -66,16 +66,24 @@ export async function uploadLocalFileToStorage({ localAbsolutePath, folder, file
   }
 
   const key = `${folder}/${filename}`;
-  const fileBuffer = await fs.promises.readFile(localAbsolutePath);
-  await client.send(
-    new PutObjectCommand({
-      Bucket: env.r2.bucketName,
-      Key: key,
-      Body: fileBuffer,
-      ContentType: contentType,
-      CacheControl: folder === 'covers' ? 'public, max-age=604800' : 'private, no-store',
-    })
-  );
+  const stat = await fs.promises.stat(localAbsolutePath);
+  const fileStream = fs.createReadStream(localAbsolutePath);
+  try {
+    await client.send(
+      new PutObjectCommand({
+        Bucket: env.r2.bucketName,
+        Key: key,
+        Body: fileStream,
+        ContentLength: stat.size,
+        ContentType: contentType,
+        CacheControl: folder === 'covers' ? 'public, max-age=604800' : 'private, no-store',
+      })
+    );
+  } finally {
+    if (!fileStream.destroyed) {
+      fileStream.destroy();
+    }
+  }
 
   // Remove ephemeral local file once safely persisted in R2
   try {

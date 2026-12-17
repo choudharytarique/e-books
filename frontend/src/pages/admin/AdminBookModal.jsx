@@ -80,6 +80,36 @@ export default function AdminBookModal({ book, categories, authors, onClose, onS
       return showToast(msg, 'error');
     }
 
+    const maxPdfBytes = 50 * 1024 * 1024;
+    const maxCoverBytes = 5 * 1024 * 1024;
+    if (pdfFile) {
+      if (pdfFile.size > maxPdfBytes) {
+        const sizeMb = (pdfFile.size / (1024 * 1024)).toFixed(1);
+        const msg = `This PDF is ${sizeMb} MB, which exceeds the 50 MB upload limit. Please compress the PDF under 50 MB first.`;
+        setFormError(msg);
+        return showToast(msg, 'error');
+      }
+      try {
+        const headerBytes = new Uint8Array(await pdfFile.slice(0, 5).arrayBuffer());
+        const headerText = String.fromCharCode(...headerBytes);
+        if (headerText !== '%PDF-') {
+          const msg = 'Selected file could not be verified as a PDF. Move it to Downloads on your phone and pick it again.';
+          setFormError(msg);
+          return showToast(msg, 'error');
+        }
+      } catch {
+        const msg = 'Your browser could not read the selected PDF. Save it to internal Downloads storage and pick it again.';
+        setFormError(msg);
+        return showToast(msg, 'error');
+      }
+    }
+    if (coverFile && coverFile.size > maxCoverBytes) {
+      const sizeMb = (coverFile.size / (1024 * 1024)).toFixed(1);
+      const msg = `Cover image is ${sizeMb} MB (max 5 MB). Please choose a smaller image.`;
+      setFormError(msg);
+      return showToast(msg, 'error');
+    }
+
     if (!form.is_free && form.discount_price_inr !== '' && form.discount_price_inr !== null) {
       if (Number(form.discount_price_inr) >= Number(form.price_inr)) {
         const msg = 'Discount price must be lower than the regular price.';
